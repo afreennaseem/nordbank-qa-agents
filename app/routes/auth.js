@@ -3,6 +3,7 @@ const router = express.Router();
 const { getDB, run, get } = require('../utils/db');
 const { verifyPassword, validateEmail } = require('../utils/validation');
 const { createSession, destroySession } = require('../middleware/auth');
+const { bugOn } = require('../utils/bugs');
 const { v4: uuid } = require('uuid');
 
 router.get('/login', (req, res) => {
@@ -80,7 +81,10 @@ router.post('/login', async (req, res) => {
       }
     }
 
-    await run('DELETE FROM failed_login_attempts WHERE email = ?', [email]);
+    // B3 BUG: failed-login counter never resets on successful login
+    if (!bugOn('B3')) {
+      await run('DELETE FROM failed_login_attempts WHERE email = ?', [email]);
+    }
 
     const sessionId = createSession(customer.id, customer.email);
     res.cookie('sessionId', sessionId, { httpOnly: true, maxAge: 7 * 24 * 60 * 60 * 1000 });

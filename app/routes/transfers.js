@@ -4,6 +4,7 @@ const { getDB, run, get, all } = require('../utils/db');
 const { parseCurrencyInput, formatCurrency } = require('../utils/formatting');
 const { validateAmount } = require('../utils/validation');
 const { requireLogin } = require('../middleware/auth');
+const { bugOn } = require('../utils/bugs');
 const { v4: uuid } = require('uuid');
 
 const DAILY_LIMIT_ORE = 5000000; // 50,000 kr
@@ -35,7 +36,13 @@ router.post('/transfer', requireLogin, async (req, res) => {
     return res.redirect('/transfer?error=From and to accounts must be different');
   }
 
-  const amountOre = parseCurrencyInput(amount);
+  let amountOre = parseCurrencyInput(amount);
+
+  // B1 BUG: float rounding (use floating point instead of integer øre)
+  if (bugOn('B1')) {
+    amountOre = parseFloat(amount.replace('.', '').replace(',', '.'));
+  }
+
   if (!validateAmount(amountOre)) {
     return res.redirect('/transfer?error=Invalid amount');
   }
@@ -77,7 +84,9 @@ router.post('/transfer', requireLogin, async (req, res) => {
       );
     });
 
-    if (dailyTotal + amountOre > DAILY_LIMIT_ORE) {
+    // B2 BUG: daily limit checked before adding current transfer
+    const checkAmount = bugOn('B2') ? dailyTotal : (dailyTotal + amountOre);
+    if (checkAmount > DAILY_LIMIT_ORE) {
       const remaining = formatCurrency(DAILY_LIMIT_ORE - dailyTotal);
       return res.redirect(`/transfer?error=Daily limit exceeded. Remaining: ${remaining}`);
     }
@@ -154,7 +163,7 @@ function renderTransferPage(accounts, error) {
         <input type="text" id="description" name="description" data-testid="transfer-description-input">
       </div>
       <div class="form-group">
-        <button type="submit" data-testid="transfer-submit-btn" onclick="this.disabled=true">Transfer</button>
+        <button type="submit" data-testid="transfer-submit-btn">Transfer</button>
       </div>
     </form>
     <p><strong>Daily limit:</strong> 50.000 kr.</p>

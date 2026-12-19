@@ -73,18 +73,18 @@ async function seedDatabase(db) {
       accounts.push({id: claraAcc1, name: 'Clara Boligkonto', customer: clara.id});
       accounts.push({id: claraAcc2, name: 'Clara Hverdag', customer: clara.id});
 
-      // Create payees
+      // Create payees (valid Danish IBANs: DK + 16 digits = 18 chars total)
       db.run(
         'INSERT INTO payees (id, customer_id, name, iban) VALUES (?, ?, ?, ?)',
-        [uuid(), alice.id, 'Bob Bertelsen', 'DK5000400440116243570']
+        [uuid(), alice.id, 'Bob Bertelsen', 'DK5000000000000006']
       );
       db.run(
         'INSERT INTO payees (id, customer_id, name, iban) VALUES (?, ?, ?, ?)',
-        [uuid(), bob.id, 'Alice Andersen', 'DK5000400440116243571']
+        [uuid(), bob.id, 'Alice Andersen', 'DK9100000000000044']
       );
       db.run(
         'INSERT INTO payees (id, customer_id, name, iban) VALUES (?, ?, ?, ?)',
-        [uuid(), clara.id, 'External Payee', 'DK5000400440116243572']
+        [uuid(), clara.id, 'External Payee', 'DK5000000000000006']
       );
 
       // Add some seed transactions

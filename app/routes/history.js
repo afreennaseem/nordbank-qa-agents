@@ -3,6 +3,7 @@ const router = express.Router();
 const { getDB, all, get } = require('../utils/db');
 const { formatCurrency, toDanishDate } = require('../utils/formatting');
 const { requireLogin } = require('../middleware/auth');
+const { bugOn } = require('../utils/bugs');
 
 router.get('/history', requireLogin, async (req, res) => {
   try {
@@ -17,13 +18,22 @@ router.get('/history', requireLogin, async (req, res) => {
       LEFT JOIN accounts fa ON t.from_account_id = fa.id
       LEFT JOIN accounts ta ON t.to_account_id = ta.id
       WHERE (
-        (t.from_account_id IN (SELECT id FROM accounts WHERE customer_id = ?))
+        (t.from_account_id IN (SELECT id FROM accounts WHERE customer_id = ?))`;
+
+    // B5 BUG: transfer shown on sender only (omit receiver query)
+    if (!bugOn('B5')) {
+      query += `
         OR
-        (t.to_account_id IN (SELECT id FROM accounts WHERE customer_id = ?))
+        (t.to_account_id IN (SELECT id FROM accounts WHERE customer_id = ?))`;
+    }
+    query += `
       )
     `;
 
-    const params = [req.user.id, req.user.id];
+    const params = [req.user.id];
+    if (!bugOn('B5')) {
+      params.push(req.user.id);
+    }
 
     if (from) {
       query += ` AND DATE(t.created_at) >= DATE(?)`;

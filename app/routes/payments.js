@@ -4,6 +4,7 @@ const { getDB, run, get, all } = require('../utils/db');
 const { parseCurrencyInput, formatCurrency, maskIBAN } = require('../utils/formatting');
 const { validateAmount } = require('../utils/validation');
 const { requireLogin } = require('../middleware/auth');
+const { bugOn } = require('../utils/bugs');
 const { v4: uuid } = require('uuid');
 
 const DAILY_LIMIT_ORE = 5000000; // 50,000 kr
@@ -138,7 +139,10 @@ router.post('/payment', requireLogin, async (req, res) => {
       [txId, payment.account_id, payment.amount, payment.description, payment.payee_iban]
     );
 
-    delete req.session.pendingPayment;
+    // B6 BUG: double-click creates two payments (don't clear pending payment)
+    if (!bugOn('B6')) {
+      delete req.session.pendingPayment;
+    }
 
     res.redirect('/dashboard?success=Payment completed successfully');
   } catch (err) {
@@ -202,7 +206,7 @@ function renderPaymentPage(accounts, payees, error) {
         <input type="text" id="description" name="description" data-testid="payment-description-input">
       </div>
       <div class="form-group">
-        <button type="submit" data-testid="payment-review-btn" onclick="this.disabled=true">Review</button>
+        <button type="submit" data-testid="payment-review-btn">Review</button>
       </div>
     </form>
     <p><strong>Daily limit:</strong> 50.000 kr.</p>
@@ -255,7 +259,7 @@ function renderConfirmationPage(payee, amountOre, description) {
 
     <div class="actions">
       <form method="POST" action="/payment" style="display:inline;">
-        <button type="submit" class="btn" data-testid="payment-confirm-btn" onclick="this.disabled=true">Confirm & Pay</button>
+        <button type="submit" class="btn" data-testid="payment-confirm-btn">Confirm & Pay</button>
       </form>
       <a href="/payment" class="btn-secondary" data-testid="payment-cancel-btn">Cancel</a>
     </div>

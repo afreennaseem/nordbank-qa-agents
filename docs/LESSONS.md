@@ -1,0 +1,2 @@
+1. When a question about a project is being asked , it immediately looks into the claude.md file to fetch the answer. 
+2. When there is a prompt that is asked , then claude.md is used first for finding the answer. 

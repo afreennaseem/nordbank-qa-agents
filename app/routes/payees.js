@@ -1,8 +1,9 @@
 const express = require('express');
 const router = express.Router();
 const { getDB, run, get, all } = require('../utils/db');
-const { validateIBAN } = require('../utils/validation');
+const { validateIBAN, validateIBANChecksum } = require('../utils/validation');
 const { requireLogin } = require('../middleware/auth');
+const { bugOn } = require('../utils/bugs');
 const { v4: uuid } = require('uuid');
 
 router.get('/payees', requireLogin, async (req, res) => {
@@ -28,7 +29,16 @@ router.post('/payees', requireLogin, async (req, res) => {
     return res.redirect('/payees?error=Name and IBAN are required');
   }
 
-  if (!validateIBAN(iban)) {
+  // B4 BUG: IBAN checksum not validated
+  let ibanValid;
+  if (bugOn('B4')) {
+    const cleaned = iban.toUpperCase().replace(/\s/g, '');
+    ibanValid = cleaned.startsWith('DK') && cleaned.length === 18 && cleaned.match(/^DK\d{16}$/);
+  } else {
+    ibanValid = validateIBAN(iban);
+  }
+
+  if (!ibanValid) {
     return res.redirect('/payees?error=Invalid IBAN');
   }
 
@@ -122,10 +132,10 @@ function renderPayeesPage(payees, error) {
       </div>
       <div class="form-group">
         <label for="iban">IBAN (Danish - DK + 16 digits):</label>
-        <input type="text" id="iban" name="iban" placeholder="DK5000400440116243570" data-testid="payee-iban-input" required>
+        <input type="text" id="iban" name="iban" placeholder="DK5000000000000006" data-testid="payee-iban-input" required>
       </div>
       <div class="form-group">
-        <button type="submit" data-testid="payee-add-btn" onclick="this.disabled=true">Add Payee</button>
+        <button type="submit" data-testid="payee-add-btn">Add Payee</button>
       </div>
     </form>
 

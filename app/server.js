@@ -5,6 +5,7 @@ require('dotenv').config();
 
 const { initDB } = require('./utils/db');
 const { attachUser, requireLogin } = require('./middleware/auth');
+const { initBugs, getEnabledBugs } = require('./utils/bugs');
 
 const authRoutes = require('./routes/auth');
 const accountsRoutes = require('./routes/accounts');
@@ -62,6 +63,12 @@ app.use((err, req, res, next) => {
 // Initialize DB and start server
 async function start() {
   try {
+    initBugs(process.env.BUGS || 'none');
+    const enabledBugs = getEnabledBugs();
+    if (enabledBugs.length > 0) {
+      console.log('Seeded bugs enabled:', enabledBugs.join(', '));
+    }
+
     await initDB();
     console.log('Database initialized');
 
